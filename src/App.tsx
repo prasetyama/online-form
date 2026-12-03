@@ -5,6 +5,7 @@ import { AuthGuard, NonApproverGuard } from './components/organisms/AuthGuard';
 import { MainLayout } from './components/organisms/MainLayout';
 import { PRNonTradeListPage } from './pages/PRNonTradeListPage';
 import { PRNonTradeFormPage } from './pages/PRNonTradeFormPage';
+import { PRTradeFormPage } from './pages/PRTradeFormPage';
 import { PRDetailPage } from './pages/PRDetailPage';
 
 const AppRoutes = () => {
@@ -27,6 +28,7 @@ const AppRoutes = () => {
                     <Route path="create" element={<PRNonTradeFormPage />} />
                     <Route path="pr-non-trade/create" element={<PRNonTradeFormPage />} />
                     <Route path="pr/create" element={<PRNonTradeFormPage />} />
+                    <Route path="pr-trade/create" element={<PRTradeFormPage />} />
 
                     <Route path=":id/edit" element={<PRNonTradeFormPage />} />
                     <Route path="pr-non-trade/:id/edit" element={<PRNonTradeFormPage />} />

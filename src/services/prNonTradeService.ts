@@ -107,4 +107,8 @@ export const prNonTradeService = {
     searchCarNumbers: async (q: string = '', page: number = 1, pageSize: number = 10): Promise<{ count?: number; results?: MasterItem[] } | MasterItem[]> => {
         return api.get(`/master/car-numbers/`, { params: { search: q, page, page_size: pageSize } });
     },
+
+    searchTradeSKUs: async (q: string = '', page: number = 1, pageSize: number = 10): Promise<{ count?: number; results?: MasterItem[] } | MasterItem[]> => {
+        return api.get(`/master/trade-skus/`, { params: { search: q, page, page_size: pageSize } });
+    },
 };

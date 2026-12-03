@@ -1,36 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
     FileText, User, Building, Landmark, Calendar,
     Plus, Trash2, Edit2, Save, X, Search,
-    Send, ArrowLeft, Loader2, Info, Package, Layers, Store
+    Send, ArrowLeft, Loader2, Info, Package, Layers
 } from 'lucide-react';
 import {
     prNonTradeService, PRNonTradeData, PRNonTradeItem, MasterItem
 } from '../services/prNonTradeService';
 import { MasterSearchModal } from '../components/organisms/MasterSearchModal';
-import { PRTradeDummyForm } from '../components/organisms/PRTradeDummyForm';
 
 export const PRNonTradeFormPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { user } = useAuth();
     const toast = useToast();
-
-    const [searchParams, setSearchParams] = useSearchParams();
-    const initialPrType = searchParams.get('type') === 'trade' ? 'trade' : 'non_trade';
-    const [prType, setPrType] = useState<'non_trade' | 'trade'>(initialPrType);
-
-    const handleSwitchPrType = (type: 'non_trade' | 'trade') => {
-        if (id) {
-            toast.info('This Non-Trade draft cannot be changed to Trade type.');
-            return;
-        }
-        setPrType(type);
-        setSearchParams(type === 'trade' ? { type: 'trade' } : {});
-    };
 
     const todayDate = new Date().toISOString().split('T')[0];
 
@@ -193,7 +179,7 @@ export const PRNonTradeFormPage: React.FC = () => {
                 const list = Array.isArray(res) ? res : res.results || [];
                 const match = list.find(i => String(i.code).trim() === String(target.goods_code).trim());
                 if (match) setGoodsLocked(true);
-            }).catch(() => {});
+            }).catch(() => { });
         }
     };
 
@@ -357,13 +343,13 @@ export const PRNonTradeFormPage: React.FC = () => {
             {/* Header / Banner */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 text-slate-800 p-6 rounded-2xl shadow-md border border-slate-200">
                 <div className="flex items-center gap-4">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white ${prType === 'trade' ? 'bg-indigo-600' : 'bg-blue-600'}`}>
-                        {prType === 'trade' ? <Store size={24} /> : <FileText size={24} />}
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white bg-blue-600">
+                        <FileText size={24} />
                     </div>
                     <div>
                         <div className="flex items-center gap-3">
                             <h1 className="text-xl md:text-2xl font-bold tracking-tight">
-                                {prType === 'trade' ? 'PR Trade Form' : 'PR Non-Trade Form'}
+                                PR Non-Trade Form
                             </h1>
                         </div>
                     </div>
@@ -372,75 +358,14 @@ export const PRNonTradeFormPage: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => navigate(-1)}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm font-semibold border border-slate-700 transition-colors w-fit"
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm font-semibold border border-slate-700 transition-colors w-fit cursor-pointer"
                 >
                     <ArrowLeft size={18} />
                     Back
                 </button>
             </div>
 
-            {/* DYNAMIC FORM TYPE SELECTOR (TRADE VS NON-TRADE) */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 md:p-6">
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Non-Trade Option */}
-                    <button
-                        type="button"
-                        onClick={() => handleSwitchPrType('non_trade')}
-                        className={`p-4 md:p-5 rounded-2xl border text-left transition-all cursor-pointer relative flex items-start gap-4 ${prType === 'non_trade'
-                            ? 'border-blue-600 bg-gradient-to-br from-blue-50/80 to-blue-50/20 ring-2 ring-blue-600/20 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 opacity-80'
-                            }`}
-                    >
-                        <div className='flex flex-row gap-4 items-center w-full'>
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors ${prType === 'non_trade' ? 'bg-blue-600 text-white shadow-md' : 'bg-slate-100 text-slate-600'
-                                }`}>
-                                <Package size={24} />
-                            </div>
-                            <div className="flex flex-row items-center justify-between w-full">
-                                <span className="font-bold text-slate-900 text-xl">PR Non-Trade</span>
-                                {prType === 'non_trade' && (
-                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-600 text-white">
-                                        Active
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                    </button>
-
-                    {/* Trade Option (Dummy) */}
-                    <button
-                        type="button"
-                        onClick={() => handleSwitchPrType('trade')}
-                        disabled
-                        className={`p-4 md:p-5 rounded-2xl border text-left transition-all relative flex items-start gap-4 cursor-not-allowed ${prType === 'trade'
-                            ? 'border-indigo-600 bg-gradient-to-br from-indigo-50/80 to-indigo-50/20 ring-2 ring-indigo-600/20 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 opacity-80 cursor-not-allowed'
-                            }`}
-                    >
-                        <div className='flex flex-row gap-4 items-center w-full'>
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors ${prType === 'trade' ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-100 text-slate-600'
-                                }`}>
-                                <Store size={24} />
-                            </div>
-                            <div className="flex flex-row items-center justify-between w-full">
-                                <span className="font-bold text-slate-900 text-xl">PR Trade</span>
-                                {prType === 'trade' && (
-                                    <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">
-                                        Active
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                    </button>
-                </div>
-            </div>
-
-            {/* CONDITIONAL FORM CONTENT */}
-            {prType === 'trade' ? (
-                <PRTradeDummyForm user={user} onBack={() => navigate('/')} />
-            ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
 
                     {/* 1. REQUESTOR INFORMATION CARD */}
                     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1221,7 +1146,6 @@ export const PRNonTradeFormPage: React.FC = () => {
                     </div>
 
                 </form>
-            )}
 
             {/* Master Data Search Modal */}
             <MasterSearchModal

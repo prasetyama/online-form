@@ -196,7 +196,15 @@ export const PRNonTradeListPage: React.FC = () => {
                             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer shrink-0"
                         >
                             <Plus size={18} />
-                            <span>Create New PR</span>
+                            <span>Create PR Non-Trade</span>
+                        </button>
+
+                        <button
+                            onClick={() => navigate('/pr-trade/create')}
+                            className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer shrink-0"
+                        >
+                            <Plus size={18} />
+                            <span>Create PR Trade</span>
                         </button>
                     </div>
                 )}
