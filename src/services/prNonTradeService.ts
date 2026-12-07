@@ -84,6 +84,8 @@ export interface PRTradeAttachment {
     file_name: string;
     file_size: number;
     file_type: string;
+    file_url?: string;
+    drive_file_id?: string;
     file_data?: string;
     remark: string;
 }
@@ -130,6 +132,21 @@ export const prTradeService = {
 
     deleteDraft: async (id: number | string): Promise<void> => {
         return api.delete(`/pr-trade/${id}/`);
+    },
+
+    uploadAttachment: async (file: File, prId?: number | string): Promise<{ success: boolean; url: string; drive_file_id: string; name: string; size: number; type: string }> => {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (prId) {
+            formData.append('pr_id', String(prId));
+        }
+        return api.post('/pr-trade/upload-attachment/', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+
+    deleteAttachment: async (fileId: string): Promise<void> => {
+        return api.delete('/pr-trade/upload-attachment/', { params: { file_id: fileId } });
     },
 };
 

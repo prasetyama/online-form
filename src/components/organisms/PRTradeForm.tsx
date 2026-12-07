@@ -4,7 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import {
     User, Building, Landmark, Calendar,
     Plus, Trash2, Edit2, Save, X, Search, Send,
-    Package, Layers, Paperclip, Eye, Clock, Info, Loader2
+    Package, Layers, Paperclip, Eye, Clock, Info, Loader2, ExternalLink
 } from 'lucide-react';
 import { MasterSearchModal } from './MasterSearchModal';
 import {
@@ -27,8 +27,11 @@ interface PRTradeAttachmentItem {
     file_name: string;
     file_size: number;
     file_type: string;
+    file_url?: string;
+    drive_file_id?: string;
     file_data?: string;
     remark: string;
+    isExisting?: boolean;
 }
 
 interface PRTradeFormProps {
@@ -50,6 +53,8 @@ const emptyAttachmentForm: PRTradeAttachmentItem = {
     file_name: '',
     file_size: 0,
     file_type: '',
+    file_url: '',
+    drive_file_id: '',
     file_data: '',
     remark: '',
 };
@@ -115,6 +120,7 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
     const [selectedAttIdx, setSelectedAttIdx] = useState<number | null>(null);
     const [attMode, setAttMode] = useState<'idle' | 'add' | 'edit'>('add');
     const [attForm, setAttForm] = useState<PRTradeAttachmentItem>({ ...emptyAttachmentForm });
+    const [uploadingAttachment, setUploadingAttachment] = useState(false);
 
     // 6. Submission Remark
     const [submissionRemark, setSubmissionRemark] = useState('');
@@ -162,8 +168,11 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
                         file_name: att.file_name || '',
                         file_size: att.file_size || 0,
                         file_type: att.file_type || '',
+                        file_url: att.file_url || '',
+                        drive_file_id: att.drive_file_id || '',
                         file_data: att.file_data || '',
                         remark: att.remark || '',
+                        isExisting: true,
                     }))
                 );
             } catch (err) {
@@ -246,21 +255,35 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
         setSkuLocked(true);
     };
 
-    const handleAttachmentFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleAttachmentFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
+
+        setUploadingAttachment(true);
+        try {
+            const res: any = await prTradeService.uploadAttachment(file, prId);
+            const uploaded = res?.url ? res : res?.data;
+            if (!uploaded?.url) {
+                throw new Error('Drive URL tidak ditemukan pada response upload.');
+            }
             setAttForm((prev) => ({
                 ...prev,
-                file_name: file.name,
-                file_size: file.size,
-                file_type: file.type,
-                file_data: (ev.target?.result as string) || '',
+                file_name: uploaded.name || file.name,
+                file_size: Number(uploaded.size ?? file.size) || 0,
+                file_type: uploaded.type || file.type,
+                file_url: uploaded.url,
+                drive_file_id: uploaded.drive_file_id || '',
+                file_data: '',
+                isExisting: false,
             }));
-        };
-        reader.readAsDataURL(file);
-        e.target.value = '';
+            toast.success('File berhasil diunggah ke Google Shared Drive.');
+        } catch (err: any) {
+            const msg = err?.response?.data?.detail || err?.message || 'Gagal mengunggah attachment ke Google Drive.';
+            toast.error(msg);
+        } finally {
+            setUploadingAttachment(false);
+        }
     };
 
     const handleAttToolbarAdd = () => {
@@ -283,7 +306,11 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
             toast.info('Pilih baris attachment yang ingin dihapus terlebih dahulu.');
             return;
         }
+        const target = attachments[selectedAttIdx];
         setAttachments((prev) => prev.filter((_, idx) => idx !== selectedAttIdx));
+        if (target?.drive_file_id && !target.isExisting) {
+            prTradeService.deleteAttachment(target.drive_file_id).catch(() => {});
+        }
         setSelectedAttIdx(null);
         setAttMode('add');
         setAttForm({ ...emptyAttachmentForm });
@@ -889,12 +916,20 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
                                     <td className="py-2.5 px-4">
                                         <button
                                             type="button"
+                                            disabled={uploadingAttachment}
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="w-full px-4 py-2 bg-white border border-dashed border-slate-300 hover:border-indigo-400 rounded-lg text-sm text-slate-500 hover:text-indigo-600 transition-colors text-center cursor-pointer"
+                                            className="w-full px-4 py-2 bg-white border border-dashed border-slate-300 hover:border-indigo-400 rounded-lg text-sm text-slate-500 hover:text-indigo-600 transition-colors text-center cursor-pointer disabled:opacity-60 disabled:cursor-wait flex items-center justify-center gap-2"
                                         >
-                                            {attForm.file_name
-                                                ? `${attForm.file_name} (${formatFileSize(attForm.file_size)})`
-                                                : 'Click here to attach a file'}
+                                            {uploadingAttachment ? (
+                                                <>
+                                                    <Loader2 size={15} className="animate-spin text-indigo-600" />
+                                                    <span>Uploading to Google Drive...</span>
+                                                </>
+                                            ) : attForm.file_name ? (
+                                                `${attForm.file_name} (${formatFileSize(attForm.file_size)})`
+                                            ) : (
+                                                'Click here to attach a file'
+                                            )}
                                         </button>
                                     </td>
                                     <td className="py-2.5 px-4">
@@ -917,10 +952,24 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
                                             className={`cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
                                         >
                                             <td className="py-3 px-4 font-medium text-indigo-700">
-                                                {att.file_name}{' '}
-                                                <span className="text-xs text-slate-400">
-                                                    ({formatFileSize(att.file_size)})
-                                                </span>
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <span>{att.file_name}</span>
+                                                    <span className="text-xs text-slate-400">
+                                                        ({formatFileSize(att.file_size)})
+                                                    </span>
+                                                    {att.file_url && (
+                                                        <a
+                                                            href={att.file_url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+                                                        >
+                                                            <ExternalLink size={12} />
+                                                            Drive
+                                                        </a>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="py-3 px-4 text-slate-700">{att.remark || '-'}</td>
                                         </tr>
@@ -957,7 +1006,7 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
                             <button
                                 type="button"
                                 onClick={handleSaveDraft}
-                                disabled={savingDraft || submitting}
+                                disabled={savingDraft || submitting || uploadingAttachment}
                                 className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
                             >
                                 {savingDraft ? (
@@ -969,7 +1018,7 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
 
                             <button
                                 type="submit"
-                                disabled={submitting || savingDraft}
+                                disabled={submitting || savingDraft || uploadingAttachment}
                                 className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50 transition-all cursor-pointer"
                             >
                                 {submitting ? (
