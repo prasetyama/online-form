@@ -1,10 +1,11 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Store } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PRTradeForm } from '../components/organisms/PRTradeForm';
 
 export const PRTradeFormPage: React.FC = () => {
+    const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { user } = useAuth();
 
@@ -18,7 +19,7 @@ export const PRTradeFormPage: React.FC = () => {
                     </div>
                     <div>
                         <h1 className="text-xl md:text-2xl font-bold tracking-tight">
-                            PR Trade Form
+                            {id ? 'Edit PR Trade Form' : 'PR Trade Form'}
                         </h1>
                     </div>
                 </div>
@@ -33,8 +34,7 @@ export const PRTradeFormPage: React.FC = () => {
                 </button>
             </div>
 
-            <PRTradeForm user={user} onBack={() => navigate(-1)} />
+            <PRTradeForm user={user} prId={id} onBack={() => navigate(-1)} />
         </div>
     );
 };
-

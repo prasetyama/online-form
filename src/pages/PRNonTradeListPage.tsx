@@ -5,7 +5,7 @@ import {
     ExternalLink, RefreshCw, CheckCircle2, Clock, AlertCircle, XCircle, Filter,
     ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
-import { prNonTradeService, PRNonTradeData } from '../services/prNonTradeService';
+import { prNonTradeService, prTradeService, PRNonTradeData, PRTradeData } from '../services/prNonTradeService';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,7 +15,8 @@ export const PRNonTradeListPage: React.FC = () => {
     const { user } = useAuth();
     const approvalUrl = import.meta.env.VITE_APPROVAL_URL || 'http://localhost:5175';
 
-    const [items, setItems] = useState<PRNonTradeData[]>([]);
+    const [prTypeTab, setPrTypeTab] = useState<'non_trade' | 'trade'>('non_trade');
+    const [items, setItems] = useState<(PRNonTradeData | PRTradeData)[]>([]);
     const [totalCount, setTotalCount] = useState<number>(0);
     const [isServerPaginated, setIsServerPaginated] = useState<boolean>(false);
     const [summaryCounts, setSummaryCounts] = useState<{
@@ -50,7 +51,8 @@ export const PRNonTradeListPage: React.FC = () => {
     const loadData = async () => {
         setLoading(true);
         try {
-            const res = await prNonTradeService.getList({
+            const service = prTypeTab === 'trade' ? prTradeService : prNonTradeService;
+            const res = await service.getList({
                 page: currentPage,
                 limit,
                 search: debouncedSearch || undefined,
@@ -78,7 +80,7 @@ export const PRNonTradeListPage: React.FC = () => {
                 }
             }
         } catch (err: any) {
-            toast.error('Failed to load PR Non-Trade list.');
+            toast.error(`Failed to load ${prTypeTab === 'trade' ? 'PR Trade' : 'PR Non-Trade'} list.`);
         } finally {
             setLoading(false);
         }
@@ -86,12 +88,16 @@ export const PRNonTradeListPage: React.FC = () => {
 
     useEffect(() => {
         loadData();
-    }, [currentPage, limit, debouncedSearch, statusFilter]);
+    }, [currentPage, limit, debouncedSearch, statusFilter, prTypeTab]);
 
     const handleDeleteDraft = async (id: number) => {
         if (!window.confirm('Are you sure you want to delete this draft?')) return;
         try {
-            await prNonTradeService.deleteDraft(id);
+            if (prTypeTab === 'trade') {
+                await prTradeService.deleteDraft(id);
+            } else {
+                await prNonTradeService.deleteDraft(id);
+            }
             toast.success('Draft deleted successfully.');
             loadData();
         } catch (err: any) {
@@ -208,6 +214,36 @@ export const PRNonTradeListPage: React.FC = () => {
                         </button>
                     </div>
                 )}
+            </div>
+
+            {/* PR Type Switcher */}
+            <div className="flex items-center gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs w-fit">
+                <button
+                    type="button"
+                    onClick={() => {
+                        setPrTypeTab('non_trade');
+                        setCurrentPage(1);
+                    }}
+                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${prTypeTab === 'non_trade'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                >
+                    PR Non-Trade
+                </button>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setPrTypeTab('trade');
+                        setCurrentPage(1);
+                    }}
+                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer ${prTypeTab === 'trade'
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                >
+                    PR Trade
+                </button>
             </div>
 
             {/* Metrics Quick Strip */}
@@ -347,7 +383,7 @@ export const PRNonTradeListPage: React.FC = () => {
                         </p>
                         {!user.is_approver && (
                             <button
-                                onClick={() => navigate('/create')}
+                                onClick={() => navigate(prTypeTab === 'trade' ? '/pr-trade/create' : '/create')}
                                 className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                             >
                                 <Plus size={16} />
@@ -364,8 +400,8 @@ export const PRNonTradeListPage: React.FC = () => {
                                         <th className="py-3.5 px-4 text-md">No</th>
                                         <th className="py-3.5 px-4">Transaction ID</th>
                                         <th className="py-3.5 px-4">Date</th>
-                                        <th className="py-3.5 px-4">Purchase Type</th>
-                                        <th className="py-3.5 px-4">Asset Type</th>
+                                        <th className="py-3.5 px-4">{prTypeTab === 'trade' ? 'Container' : 'Purchase Type'}</th>
+                                        <th className="py-3.5 px-4">{prTypeTab === 'trade' ? 'Lead Time' : 'Asset Type'}</th>
                                         <th className="py-3.5 px-4">Purpose</th>
                                         <th className="py-3.5 px-4 text-center">Status</th>
                                         <th className="py-3.5 px-4 text-center">Items</th>
@@ -379,14 +415,14 @@ export const PRNonTradeListPage: React.FC = () => {
                                             <td className="py-3.5 px-4">
                                                 {item.transaction_id ? (
                                                     <button
-                                                        onClick={() => navigate(`/detail/${item.id}`)}
+                                                        onClick={() => navigate(prTypeTab === 'trade' ? `/pr-trade/${item.id}/edit` : `/detail/${item.id}`)}
                                                         className="font-mono font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer text-left"
                                                     >
                                                         {item.transaction_id}
                                                     </button>
                                                 ) : (
                                                     <button
-                                                        onClick={() => navigate(`/${item.id}/edit`)}
+                                                        onClick={() => navigate(prTypeTab === 'trade' ? `/pr-trade/${item.id}/edit` : `/${item.id}/edit`)}
                                                         className="text-amber-700 font-medium italic text-sm bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200 cursor-pointer text-left transition-colors"
                                                         title="Edit Draft"
                                                     >
@@ -399,12 +435,16 @@ export const PRNonTradeListPage: React.FC = () => {
                                             </td>
                                             <td className="py-3.5 px-4">
                                                 <div className="font-semibold text-slate-800 text-sm">
-                                                    {item.purchase_type == 'asset' ? 'Asset' : 'Non Asset'}
+                                                    {'purchase_type' in item
+                                                        ? (item.purchase_type === 'asset' ? 'Asset' : 'Non Asset')
+                                                        : ([item.container_count != null ? `${item.container_count}x` : '', item.container_type].filter(Boolean).join(' ') || '-')}
                                                 </div>
                                             </td>
                                             <td className="py-3.5 px-4">
                                                 <div className="font-semibold text-slate-800 text-sm">
-                                                    {item.asset_type == 'non_wbs' ? 'Non WBS' : item.asset_type ? item.asset_type.toUpperCase() : '-'}
+                                                    {'asset_type' in item
+                                                        ? (item.asset_type === 'non_wbs' ? 'Non WBS' : item.asset_type ? item.asset_type.toUpperCase() : '-')
+                                                        : (item.lead_time || '-')}
                                                 </div>
                                             </td>
                                             <td className="py-3.5 px-4 max-w-xs truncate text-slate-600 font-medium text-sm">
@@ -463,7 +503,7 @@ export const PRNonTradeListPage: React.FC = () => {
                                                 <div className="flex items-center justify-center gap-1.5">
                                                     {/* View Detail Local */}
                                                     <button
-                                                        onClick={() => navigate(`/detail/${item.id}`)}
+                                                        onClick={() => navigate(prTypeTab === 'trade' ? `/pr-trade/${item.id}/edit` : `/detail/${item.id}`)}
                                                         className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                                                         title="View PR Form Details"
                                                     >
@@ -473,7 +513,7 @@ export const PRNonTradeListPage: React.FC = () => {
                                                     {!user?.is_approver && (item.status === 'DRAFT' || item.status === 'REVISE' || item.status === 'REVISED') ? (
                                                         <>
                                                             <button
-                                                                onClick={() => navigate(`/${item.id}/edit`)}
+                                                                onClick={() => navigate(prTypeTab === 'trade' ? `/pr-trade/${item.id}/edit` : `/${item.id}/edit`)}
                                                                 className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
                                                                 title="Edit / Revise Submission"
                                                             >

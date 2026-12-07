@@ -29,6 +29,7 @@ const AppRoutes = () => {
                     <Route path="pr-non-trade/create" element={<PRNonTradeFormPage />} />
                     <Route path="pr/create" element={<PRNonTradeFormPage />} />
                     <Route path="pr-trade/create" element={<PRTradeFormPage />} />
+                    <Route path="pr-trade/:id/edit" element={<PRTradeFormPage />} />
 
                     <Route path=":id/edit" element={<PRNonTradeFormPage />} />
                     <Route path="pr-non-trade/:id/edit" element={<PRNonTradeFormPage />} />
