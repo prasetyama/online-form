@@ -309,7 +309,7 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
         const target = attachments[selectedAttIdx];
         setAttachments((prev) => prev.filter((_, idx) => idx !== selectedAttIdx));
         if (target?.drive_file_id && !target.isExisting) {
-            prTradeService.deleteAttachment(target.drive_file_id).catch(() => {});
+            prTradeService.deleteAttachment(target.drive_file_id).catch(() => { });
         }
         setSelectedAttIdx(null);
         setAttMode('add');
@@ -923,7 +923,7 @@ export const PRTradeForm: React.FC<PRTradeFormProps> = ({ user, prId, onBack }) 
                                             {uploadingAttachment ? (
                                                 <>
                                                     <Loader2 size={15} className="animate-spin text-indigo-600" />
-                                                    <span>Uploading to Google Drive...</span>
+                                                    <span>Uploading...</span>
                                                 </>
                                             ) : attForm.file_name ? (
                                                 `${attForm.file_name} (${formatFileSize(attForm.file_size)})`
