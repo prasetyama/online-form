@@ -1,0 +1,80 @@
+import api from './api';
+
+export interface FormDirectoryItem {
+    code: string;
+    name: string;
+    description: string;
+    icon: string;
+    color: string;
+    route: string;
+    create_route: string;
+    storage_type: 'dedicated' | 'generic';
+    draft_count: number;
+    submitted_count: number;
+    form_schema?: any;
+}
+
+export interface FormSubmissionItem {
+    id: number;
+    module: number;
+    module_code: string;
+    module_name: string;
+    workflow: number | null;
+    approval_request: number | null;
+    approval_status: string | null;
+    current_step: number | null;
+    transaction_id: string;
+    requester: number;
+    requester_name: string;
+    requester_email: string;
+    title: string;
+    department: string;
+    status: string;
+    display_status: string;
+    payload: Record<string, any>;
+    created_at: string;
+    updated_at: string;
+}
+
+export const formService = {
+    getDirectory: async (): Promise<FormDirectoryItem[]> => {
+        const res: any = await api.get('/form-directory/');
+        return res?.data || [];
+    },
+    getDepartments: async (): Promise<any[]> => {
+        const res: any = await api.get('/admin/departments', { params: { page_size: 500 } });
+        return res?.results || res?.data || (Array.isArray(res) ? res : []);
+    },
+    listSubmissions: async (params: { module_code?: string; status?: string; search?: string; page?: number; page_size?: number } = {}) => {
+        const res: any = await api.get('/form-submissions/', { params });
+        return res;
+    },
+    getSubmission: async (id: number | string): Promise<FormSubmissionItem> => {
+        return api.get(`/form-submissions/${id}/`);
+    },
+    createSubmission: async (data: {
+        module_code: string;
+        workflow_id?: number;
+        title: string;
+        department?: string;
+        payload: Record<string, any>;
+        submit?: boolean;
+    }) => {
+        return api.post('/form-submissions/', data);
+    },
+    updateSubmission: async (
+        id: number | string,
+        data: {
+            title?: string;
+            department?: string;
+            payload?: Record<string, any>;
+            submit?: boolean;
+        }
+    ) => {
+        return api.patch(`/form-submissions/${id}/`, data);
+    },
+    submitSubmission: async (id: number | string) => {
+        return api.post(`/form-submissions/${id}/submit/`);
+    },
+};
+

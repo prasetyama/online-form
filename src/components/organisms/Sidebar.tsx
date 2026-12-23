@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
     FileText, PlusCircle, ExternalLink, ChevronLeft, ChevronRight, X,
-    Package, Layers, ShieldCheck, LogOut
+    Package, Layers, ShieldCheck, LogOut, LayoutGrid, ShieldAlert
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import { formService } from '../../services/formService';
 
 interface SidebarProps {
     isExpanded: boolean;
@@ -21,24 +22,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setIsMobileOpen
 }) => {
     const { user, logout } = useAuth();
-    const approvalUrl = import.meta.env.VITE_APPROVAL_URL || 'http://localhost:5175';
+    const approvalUrl = import.meta.env.VITE_APPROVAL_URL;
+    const [allowedCodes, setAllowedCodes] = useState<Set<string> | null>(null);
+
+    useEffect(() => {
+        let mounted = true;
+        formService
+            .getDirectory()
+            .then((items) => {
+                if (mounted) {
+                    setAllowedCodes(new Set(items.map((item) => item.code.toUpperCase())));
+                }
+            })
+            .catch(() => {
+                if (mounted) setAllowedCodes(new Set());
+            });
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     const navItems = [
         {
-            name: 'PR Request List',
+            name: 'Form Directory',
             href: '/',
+            icon: LayoutGrid,
+            badge: null,
+            is_only_approver: true,
+            moduleCodes: null as string[] | null,
+        },
+        {
+            name: 'PR Non-Trade',
+            href: '/pr-non-trade',
             icon: FileText,
             badge: null,
             is_only_approver: true,
+            moduleCodes: ['PR_NON_TRADE', 'PR'],
         },
         {
-            name: 'Create New PR',
-            href: '/create',
-            icon: PlusCircle,
-            badge: 'Form',
-            is_only_approver: false,
-        },
+            name: 'Form PIK',
+            href: '/pik',
+            icon: ShieldAlert,
+            badge: null,
+            is_only_approver: true,
+            moduleCodes: ['PIK', 'FORM_PIK'],
+        }
     ];
+
+    const isItemVisible = (item: typeof navItems[number]) => {
+        if (user?.is_approver && !item.is_only_approver) return false;
+        if (!item.moduleCodes) return true;
+        if (user?.is_superuser || user?.is_staff) return true;
+        if (!allowedCodes) return false;
+        return item.moduleCodes.some((code) => allowedCodes.has(code));
+    };
 
     return (
         <aside
@@ -88,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* Main Navigation */}
                 <nav className="flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden">
-                    {navItems.filter((item) => !user.is_approver || item.is_only_approver).map((item) => {
+                    {navItems.filter(isItemVisible).map((item) => {
                         const Icon = item.icon;
                         return (
                             <NavLink
