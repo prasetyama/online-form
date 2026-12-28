@@ -36,9 +36,23 @@ export interface FormSubmissionItem {
     updated_at: string;
 }
 
+export interface PikWorkScope {
+    id: number;
+    name: string;
+    categories: {
+        id: number;
+        name: string;
+        sub_categories: { id: number; name: string }[];
+    }[];
+}
+
 export const formService = {
     getDirectory: async (): Promise<FormDirectoryItem[]> => {
         const res: any = await api.get('/form-directory/');
+        return res?.data || [];
+    },
+    getPikWorkScopes: async (): Promise<PikWorkScope[]> => {
+        const res: any = await api.get('/pik-work-scopes/');
         return res?.data || [];
     },
     getDepartments: async (): Promise<any[]> => {
