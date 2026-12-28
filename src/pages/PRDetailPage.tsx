@@ -30,32 +30,37 @@ export const PRDetailPage: React.FC = () => {
                 const data = await prNonTradeService.getDetail(id);
                 setPr(data);
 
-                // Auto-resolve descriptions for master data
-                if (data.car_tbr_no) {
+                const isValidCode = (val?: string) => {
+                    const s = String(val || '').trim().toLowerCase();
+                    return Boolean(s) && !['-', 'n/a', 'na', 'null', 'none'].includes(s);
+                };
+
+                // Auto-resolve descriptions for master data (exact match only)
+                if (isValidCode(data.car_tbr_no)) {
                     prNonTradeService.searchCarNumbers(data.car_tbr_no).then(res => {
                         const list = Array.isArray(res) ? res : res.results || [];
-                        const match = list.find(i => String(i.code).trim() === String(data.car_tbr_no).trim()) || list[0];
+                        const match = list.find(i => String(i.code).trim() === String(data.car_tbr_no).trim());
                         if (match) setCarTbrDesc(match.description || match.name || '');
                     }).catch(() => { });
                 }
-                if (data.asset_no) {
+                if (isValidCode(data.asset_no)) {
                     prNonTradeService.searchAssets(data.asset_no).then(res => {
                         const list = Array.isArray(res) ? res : res.results || [];
-                        const match = list.find(i => String(i.code).trim() === String(data.asset_no).trim()) || list[0];
+                        const match = list.find(i => String(i.code).trim() === String(data.asset_no).trim());
                         if (match) setAssetDesc(match.description || match.name || match.category || '');
                     }).catch(() => { });
                 }
-                if (data.wbs_no) {
+                if (isValidCode(data.wbs_no)) {
                     prNonTradeService.searchWBS(data.wbs_no).then(res => {
                         const list = Array.isArray(res) ? res : res.results || [];
-                        const match = list.find(i => String(i.code).trim() === String(data.wbs_no).trim()) || list[0];
+                        const match = list.find(i => String(i.code).trim() === String(data.wbs_no).trim());
                         if (match) setWbsDesc(match.description || match.name || '');
                     }).catch(() => { });
                 }
-                if (data.equipment_name) {
+                if (isValidCode(data.equipment_name)) {
                     prNonTradeService.searchEquipments(data.equipment_name).then(res => {
                         const list = Array.isArray(res) ? res : res.results || [];
-                        const match = list.find(i => String(i.code).trim() === String(data.equipment_name).trim() || (i.name && i.name.trim() === String(data.equipment_name).trim())) || list[0];
+                        const match = list.find(i => String(i.code).trim() === String(data.equipment_name).trim() || (i.name && i.name.trim() === String(data.equipment_name).trim()));
                         if (match) setEquipmentDesc(match.description || (match.plant ? `Plant: ${match.plant}` : '') || '');
                     }).catch(() => { });
                 }
