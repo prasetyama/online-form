@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Send, ShieldAlert, Loader2, Plus, Copy, Trash2, Edit2, X, Users, Wrench } from 'lucide-react';
-import { formService, PikWorkScope } from '../services/formService';
+import { formService, PikWorkScope, ContractorItem, ContractorEmployeeItem } from '../services/formService';
 import { useToast } from '../context/ToastContext';
 
 interface EmployeeChecklistItem {
@@ -54,6 +54,8 @@ export const PikFormPage = () => {
 
     const [departments, setDepartments] = useState<any[]>([]);
     const [scopesTree, setScopesTree] = useState<PikWorkScope[]>([]);
+    const [contractors, setContractors] = useState<ContractorItem[]>([]);
+    const [contractorEmployees, setContractorEmployees] = useState<ContractorEmployeeItem[]>([]);
     const [loading, setLoading] = useState(isEdit);
     const [saving, setSaving] = useState(false);
 
@@ -85,7 +87,19 @@ export const PikFormPage = () => {
     useEffect(() => {
         formService.getDepartments().then(setDepartments).catch(() => setDepartments([]));
         formService.getPikWorkScopes().then(setScopesTree).catch(() => setScopesTree([]));
+        formService.getContractors().then(setContractors).catch(() => setContractors([]));
     }, []);
+
+    useEffect(() => {
+        if (!kontraktor.trim()) {
+            setContractorEmployees([]);
+            return;
+        }
+        formService
+            .getContractorEmployees(kontraktor.trim())
+            .then(setContractorEmployees)
+            .catch(() => setContractorEmployees([]));
+    }, [kontraktor]);
 
     useEffect(() => {
         if (!id) return;
@@ -298,13 +312,21 @@ export const PikFormPage = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">Kontraktor</label>
-                            <input
-                                type="text"
+                            <select
                                 value={kontraktor}
                                 onChange={(e) => setKontraktor(e.target.value)}
-                                placeholder="Nama Kontraktor / Vendor"
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                            />
+                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white"
+                            >
+                                <option value="">Pilih Kontraktor</option>
+                                {kontraktor && !contractors.some((c) => c.name === kontraktor || c.code === kontraktor) && (
+                                    <option value={kontraktor}>{kontraktor}</option>
+                                )}
+                                {contractors.map((c) => (
+                                    <option key={c.id} value={c.name}>
+                                        {c.name} ({c.code})
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -460,7 +482,7 @@ export const PikFormPage = () => {
                 <div className="p-5">
                     {employees.length === 0 ? (
                         <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
-                            Belum ada pekerja ditambahkan. Klik <strong>Add New Employee</strong> untuk menambahkan pekerja.
+                            <strong>Add New Employee</strong>
                         </div>
                     ) : (
                         <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -630,14 +652,12 @@ export const PikFormPage = () => {
                         role="switch"
                         aria-checked={isRoofArea}
                         onClick={() => setIsRoofArea((v) => !v)}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                            isRoofArea ? 'bg-blue-600' : 'bg-slate-300'
-                        }`}
+                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${isRoofArea ? 'bg-blue-600' : 'bg-slate-300'
+                            }`}
                     >
                         <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                isRoofArea ? 'translate-x-6' : 'translate-x-1'
-                            }`}
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${isRoofArea ? 'translate-x-6' : 'translate-x-1'
+                                }`}
                         />
                     </button>
                     <span className="text-xs font-semibold text-slate-700">{isRoofArea ? 'Yes' : 'No'}</span>
@@ -691,25 +711,83 @@ export const PikFormPage = () => {
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                                     Nama Pekerja <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="text"
-                                    value={empDraft.nama_pekerja}
-                                    onChange={(e) => setEmpDraft((p) => ({ ...p, nama_pekerja: e.target.value }))}
-                                    placeholder="Nama lengkap pekerja"
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                                />
+                                {contractorEmployees.length > 0 ? (
+                                    <select
+                                        value={empDraft.nama_pekerja}
+                                        onChange={(e) => {
+                                            const selectedName = e.target.value;
+                                            const match = contractorEmployees.find((ce) => ce.display_name === selectedName);
+                                            setEmpDraft((p) => ({
+                                                ...p,
+                                                nama_pekerja: selectedName,
+                                                nrp: match ? match.employee_id : p.nrp,
+                                            }));
+                                        }}
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white"
+                                    >
+                                        <option value="">Pilih Nama Pekerja</option>
+                                        {empDraft.nama_pekerja &&
+                                            !contractorEmployees.some((ce) => ce.display_name === empDraft.nama_pekerja) && (
+                                                <option value={empDraft.nama_pekerja}>{empDraft.nama_pekerja}</option>
+                                            )}
+                                        {contractorEmployees.map((ce) => (
+                                            <option key={ce.id} value={ce.display_name}>
+                                                {ce.display_name} ({ce.employee_id})
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <input
+                                        type="text"
+                                        value={empDraft.nama_pekerja}
+                                        onChange={(e) => setEmpDraft((p) => ({ ...p, nama_pekerja: e.target.value }))}
+                                        placeholder="Nama lengkap pekerja"
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                    />
+                                )}
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                                     NRP <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="text"
-                                    value={empDraft.nrp}
-                                    onChange={(e) => setEmpDraft((p) => ({ ...p, nrp: e.target.value }))}
-                                    placeholder="Contoh: 50031"
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                                />
+                                {contractorEmployees.length > 0 ? (
+                                    <select
+                                        value={empDraft.nrp}
+                                        onChange={(e) => {
+                                            const selectedNrp = e.target.value;
+                                            const match = contractorEmployees.find(
+                                                (ce) =>
+                                                    ce.employee_id === selectedNrp &&
+                                                    (!empDraft.nama_pekerja || ce.display_name === empDraft.nama_pekerja)
+                                            ) || contractorEmployees.find((ce) => ce.employee_id === selectedNrp);
+                                            setEmpDraft((p) => ({
+                                                ...p,
+                                                nrp: selectedNrp,
+                                                nama_pekerja: match ? match.display_name : p.nama_pekerja,
+                                            }));
+                                        }}
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white"
+                                    >
+                                        <option value="">Pilih NRP</option>
+                                        {empDraft.nrp &&
+                                            !contractorEmployees.some((ce) => ce.employee_id === empDraft.nrp) && (
+                                                <option value={empDraft.nrp}>{empDraft.nrp}</option>
+                                            )}
+                                        {contractorEmployees.map((ce) => (
+                                            <option key={ce.id} value={ce.employee_id}>
+                                                {ce.employee_id} - {ce.display_name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : (
+                                    <input
+                                        type="text"
+                                        value={empDraft.nrp}
+                                        onChange={(e) => setEmpDraft((p) => ({ ...p, nrp: e.target.value }))}
+                                        placeholder="Contoh: 50031"
+                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                    />
+                                )}
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">

@@ -46,6 +46,22 @@ export interface PikWorkScope {
     }[];
 }
 
+export interface ContractorItem {
+    id: number;
+    code: string;
+    name: string;
+    last_update: string | null;
+}
+
+export interface ContractorEmployeeItem {
+    id: number;
+    contractor_id: number;
+    contractor_code: string;
+    contractor_name: string;
+    employee_id: string;
+    display_name: string;
+}
+
 export const formService = {
     getDirectory: async (): Promise<FormDirectoryItem[]> => {
         const res: any = await api.get('/form-directory/');
@@ -53,6 +69,17 @@ export const formService = {
     },
     getPikWorkScopes: async (): Promise<PikWorkScope[]> => {
         const res: any = await api.get('/pik-work-scopes/');
+        return res?.data || [];
+    },
+    getContractors: async (search?: string): Promise<ContractorItem[]> => {
+        const res: any = await api.get('/contractors/', { params: search ? { search } : {} });
+        return res?.data || [];
+    },
+    getContractorEmployees: async (contractor?: string, search?: string): Promise<ContractorEmployeeItem[]> => {
+        const params: Record<string, string> = {};
+        if (contractor) params.contractor = contractor;
+        if (search) params.search = search;
+        const res: any = await api.get('/contractor-employees/', { params });
         return res?.data || [];
     },
     getDepartments: async (): Promise<any[]> => {
