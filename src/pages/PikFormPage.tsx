@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Send, ShieldAlert, Loader2, Plus, Copy, Trash2, Edit2, X, Users, Wrench } from 'lucide-react';
+import { ArrowLeft, Save, Send, ShieldAlert, Loader2, Plus, Copy, Trash2, Edit2, X, Users, Wrench, Info, Calendar, Building } from 'lucide-react';
 import { formService, PikWorkScope, ContractorItem, ContractorEmployeeItem } from '../services/formService';
 import { DateTimePicker } from '../components/DateTimePicker';
 import { useToast } from '../context/ToastContext';
@@ -289,37 +289,58 @@ export const PikFormPage = () => {
     };
 
     if (loading) {
-        return <div className="p-8 text-center text-slate-500">Memuat Work Permit (PIK)...</div>;
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 text-slate-500">
+                <Loader2 className="animate-spin text-blue-600" size={32} />
+                <p className="font-medium">Memuat Work Permit (PIK)...</p>
+            </div>
+        );
     }
 
+    const inputClass =
+        'w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-sm';
+    const labelClass = 'block text-sm font-semibold text-slate-700 mb-1.5';
+
     return (
-        <div className="max-w-5xl mx-auto space-y-6 pb-10">
-            <div className="space-y-1">
+        <div className="max-w-6xl mx-auto py-6 px-4 space-y-6 font-poppins">
+            {/* Header / Banner */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 text-slate-800 p-6 rounded-2xl shadow-md border border-slate-200">
+                <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white bg-blue-600">
+                        <ShieldAlert size={24} />
+                    </div>
+                    <div>
+                        <h1 className="text-xl md:text-2xl font-bold tracking-tight">
+                            {isEdit ? 'Edit Draft Work Permit (PIK)' : 'Work Permit (PIK) Form'}
+                        </h1>
+                    </div>
+                </div>
+
                 <button
                     type="button"
                     onClick={() => navigate('/pik')}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm font-semibold border border-slate-700 transition-colors w-fit"
                 >
-                    <ArrowLeft size={14} /> Kembali ke Daftar Form PIK
+                    <ArrowLeft size={18} />
+                    Back
                 </button>
-                <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                    <ShieldAlert className="text-indigo-600" size={24} />
-                    {isEdit ? 'Edit Draft Work Permit (PIK)' : 'Work Permit (PIK)'}
-                </h1>
             </div>
 
             {/* 1. Review PIK */}
-            <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
-                <div className="bg-sky-50 border-b border-sky-100 px-5 py-3">
-                    <h2 className="text-sm font-bold text-slate-800">Review PIK</h2>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 text-slate-800 font-bold text-base">
+                        <Building size={20} className="text-blue-600" />
+                        <span>Review PIK</span>
+                    </div>
                 </div>
-                <div className="p-5 space-y-4">
+                <div className="p-6 space-y-5">
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+                        <label className={labelClass}>Department</label>
                         <select
                             value={department}
                             onChange={(e) => setDepartment(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                            className={inputClass}
                         >
                             <option value="">-- Pilih Department --</option>
                             {departments.map((d) => (
@@ -330,13 +351,13 @@ export const PikFormPage = () => {
                         </select>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">Kontraktor</label>
+                            <label className={labelClass}>Kontraktor</label>
                             <select
                                 value={kontraktor}
                                 onChange={(e) => setKontraktor(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white"
+                                className={inputClass}
                             >
                                 <option value="">Pilih Kontraktor</option>
                                 {kontraktor && !contractors.some((c) => c.name === kontraktor || c.code === kontraktor) && (
@@ -350,7 +371,7 @@ export const PikFormPage = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className={labelClass}>
                                 Area <span className="text-red-500">*</span>
                             </label>
                             <input
@@ -358,13 +379,13 @@ export const PikFormPage = () => {
                                 value={area}
                                 onChange={(e) => setArea(e.target.value)}
                                 placeholder="Contoh: Mixer / Line 2"
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                className={inputClass}
                             />
                         </div>
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Scope Pekerjaan</label>
+                        <label className={labelClass}>Scope Pekerjaan</label>
                         <select
                             value={scopePekerjaan}
                             onChange={(e) => {
@@ -372,7 +393,7 @@ export const PikFormPage = () => {
                                 setKategoriPekerjaan('');
                                 setSubKategoriPekerjaan('');
                             }}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                            className={inputClass}
                         >
                             <option value="">-- Pilih Scope Pekerjaan --</option>
                             {scopesTree.map((s) => (
@@ -384,7 +405,7 @@ export const PikFormPage = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Kategori Pekerjaan</label>
+                        <label className={labelClass}>Kategori Pekerjaan</label>
                         <select
                             value={kategoriPekerjaan}
                             disabled={!scopePekerjaan}
@@ -392,7 +413,7 @@ export const PikFormPage = () => {
                                 setKategoriPekerjaan(e.target.value);
                                 setSubKategoriPekerjaan('');
                             }}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 focus:border-blue-500 focus:outline-none"
+                            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
                         >
                             <option value="">-- Pilih Kategori Pekerjaan --</option>
                             {categoryOptions.map((c) => (
@@ -404,12 +425,12 @@ export const PikFormPage = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Sub Kategori Pekerjaan</label>
+                        <label className={labelClass}>Sub Kategori Pekerjaan</label>
                         <select
                             value={subKategoriPekerjaan}
                             disabled={!kategoriPekerjaan || subCategoryOptions.length === 0}
                             onChange={(e) => setSubKategoriPekerjaan(e.target.value)}
-                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 focus:border-blue-500 focus:outline-none"
+                            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
                         >
                             <option value="">
                                 {subCategoryOptions.length === 0 && kategoriPekerjaan
@@ -425,20 +446,23 @@ export const PikFormPage = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-sm font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                             Tanggal Submit PIK <span className="text-red-500">*</span>
                         </label>
-                        <input
-                            type="text"
-                            readOnly
-                            value={tanggalSubmitPik}
-                            className="w-full rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-700"
-                        />
+                        <div className="relative">
+                            <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
+                            <input
+                                type="text"
+                                readOnly
+                                value={tanggalSubmitPik}
+                                className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 shadow-xs cursor-default"
+                            />
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className={labelClass}>
                                 Pekerjaan Valid From <span className="text-red-500">*</span>
                             </label>
                             <DateTimePicker
@@ -447,7 +471,7 @@ export const PikFormPage = () => {
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className={labelClass}>
                                 Pekerjaan Valid To <span className="text-red-500">*</span>
                             </label>
                             <DateTimePicker
@@ -456,18 +480,18 @@ export const PikFormPage = () => {
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className={labelClass}>
                                 No WBS <span className="text-red-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={noWbs}
                                 onChange={(e) => setNoWbs(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                className={inputClass}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className={labelClass}>
                                 Jumlah Pekerja <span className="text-red-500">*</span>
                             </label>
                             <input
@@ -475,7 +499,7 @@ export const PikFormPage = () => {
                                 min={1}
                                 value={jumlahPekerja}
                                 onChange={(e) => setJumlahPekerja(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                className={inputClass}
                             />
                         </div>
                     </div>
@@ -483,75 +507,79 @@ export const PikFormPage = () => {
             </div>
 
             {/* 2. Employee Checklist (PR Non-Trade Add New Item Style) */}
-            <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
-                <div className="bg-sky-50 border-b border-sky-100 px-5 py-3 flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <Users size={16} className="text-blue-600" /> Employee Checklist
-                    </h2>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 text-slate-800 font-bold text-base">
+                        <Users size={20} className="text-blue-600" />
+                        <span>Employee Checklist</span>
+                        <span className="text-sm px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-semibold">
+                            {employees.length} pekerja
+                        </span>
+                    </div>
                     <button
                         type="button"
                         onClick={openAddEmployee}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm transition-colors cursor-pointer"
                     >
-                        <Plus size={14} /> Add New Employee
+                        <Plus size={16} /> Add New Employee
                     </button>
                 </div>
-                <div className="p-5">
+                <div className="p-6">
                     {employees.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
-                            <strong>Add New Employee</strong>
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-8 text-center text-sm text-slate-500">
+                            Belum ada data pekerja. Klik <strong>Add New Employee</strong> untuk menambahkan.
                         </div>
                     ) : (
                         <div className="overflow-x-auto rounded-xl border border-slate-200">
-                            <table className="w-full text-xs">
-                                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                            <table className="w-full text-sm">
+                                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
                                     <tr>
-                                        <th className="px-3 py-2.5 text-left">Row</th>
-                                        <th className="px-3 py-2.5 text-left">Nama Pekerja</th>
-                                        <th className="px-3 py-2.5 text-left">NRP</th>
-                                        <th className="px-3 py-2.5 text-left">MCU</th>
-                                        <th className="px-3 py-2.5 text-left">Training (GMP & K3L)</th>
-                                        <th className="px-3 py-2.5 text-left">No. Loker</th>
-                                        <th className="px-3 py-2.5 text-left">Loker Valid</th>
-                                        <th className="px-3 py-2.5 text-right">Aksi</th>
+                                        <th className="px-4 py-3 text-left">Row</th>
+                                        <th className="px-4 py-3 text-left">Nama Pekerja</th>
+                                        <th className="px-4 py-3 text-left">NRP</th>
+                                        <th className="px-4 py-3 text-left">MCU</th>
+                                        <th className="px-4 py-3 text-left">Training (GMP & K3L)</th>
+                                        <th className="px-4 py-3 text-left">No. Loker</th>
+                                        <th className="px-4 py-3 text-left">Loker Valid</th>
+                                        <th className="px-4 py-3 text-right">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
                                     {employees.map((emp, idx) => (
                                         <tr key={idx} className="hover:bg-slate-50">
-                                            <td className="px-3 py-2.5 font-semibold">{idx + 1}</td>
-                                            <td className="px-3 py-2.5 font-medium text-slate-900">{emp.nama_pekerja}</td>
-                                            <td className="px-3 py-2.5">{emp.nrp}</td>
-                                            <td className="px-3 py-2.5">{emp.hasil_mcu}</td>
-                                            <td className="px-3 py-2.5">{emp.hasil_training}</td>
-                                            <td className="px-3 py-2.5">{emp.no_loker}</td>
-                                            <td className="px-3 py-2.5 whitespace-nowrap">
+                                            <td className="px-4 py-3 font-semibold">{idx + 1}</td>
+                                            <td className="px-4 py-3 font-medium text-slate-900">{emp.nama_pekerja}</td>
+                                            <td className="px-4 py-3">{emp.nrp}</td>
+                                            <td className="px-4 py-3">{emp.hasil_mcu}</td>
+                                            <td className="px-4 py-3">{emp.hasil_training}</td>
+                                            <td className="px-4 py-3">{emp.no_loker}</td>
+                                            <td className="px-4 py-3 whitespace-nowrap">
                                                 {formatDateTimeDisplay(emp.loker_start_date)} s/d {formatDateTimeDisplay(emp.loker_end_date)}
                                             </td>
-                                            <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+                                            <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => openEditEmployee(idx)}
-                                                    className="inline-flex p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100"
+                                                    className="inline-flex p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
                                                     title="Edit"
                                                 >
-                                                    <Edit2 size={13} />
+                                                    <Edit2 size={14} />
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setEmployees((prev) => [...prev, { ...emp }])}
-                                                    className="inline-flex p-1.5 rounded-md border border-blue-200 text-blue-600 hover:bg-blue-50"
+                                                    className="inline-flex p-1.5 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50"
                                                     title="Duplicate"
                                                 >
-                                                    <Copy size={13} />
+                                                    <Copy size={14} />
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setEmployees((prev) => prev.filter((_, i) => i !== idx))}
-                                                    className="inline-flex p-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50"
+                                                    className="inline-flex p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
                                                     title="Delete"
                                                 >
-                                                    <Trash2 size={13} />
+                                                    <Trash2 size={14} />
                                                 </button>
                                             </td>
                                         </tr>
@@ -564,44 +592,48 @@ export const PikFormPage = () => {
             </div>
 
             {/* 3. Entry Tools Item */}
-            <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
-                <div className="bg-sky-50 border-b border-sky-100 px-5 py-3">
-                    <h2 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                        <Wrench size={16} className="text-blue-600" /> Entry Tools Item
-                    </h2>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 text-slate-800 font-bold text-base">
+                        <Wrench size={20} className="text-blue-600" />
+                        <span>Entry Tools Item</span>
+                        <span className="text-sm px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-semibold">
+                            {tools.length} items
+                        </span>
+                    </div>
                 </div>
-                <div className="p-5 space-y-4">
+                <div className="p-6 space-y-5">
                     {tools.map((tool, idx) => (
-                        <div key={idx} className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/30">
+                        <div key={idx} className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label className={labelClass}>
                                         Row Number <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         readOnly
                                         value={idx + 1}
-                                        className="w-20 rounded-lg border border-slate-300 bg-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700"
+                                        className="w-20 px-3.5 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700"
                                     />
                                 </div>
                                 <div className="flex gap-2">
                                     <button
                                         type="button"
                                         onClick={() => setTools((prev) => [...prev, { ...tool }])}
-                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200 bg-white text-blue-600 hover:bg-blue-50"
+                                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-blue-200 bg-white text-blue-600 hover:bg-blue-50 shadow-sm"
                                         title="Duplicate Row"
                                     >
-                                        <Copy size={14} />
+                                        <Copy size={15} />
                                     </button>
                                     {tools.length > 1 && (
                                         <button
                                             type="button"
                                             onClick={() => setTools((prev) => prev.filter((_, i) => i !== idx))}
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50"
+                                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-white text-red-600 hover:bg-red-50 shadow-sm"
                                             title="Delete Row"
                                         >
-                                            <Trash2 size={14} />
+                                            <Trash2 size={15} />
                                         </button>
                                     )}
                                 </div>
@@ -609,7 +641,7 @@ export const PikFormPage = () => {
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label className={labelClass}>
                                         Nama Peralatan / Mesin / Bahan Kimia <span className="text-red-500">*</span>
                                     </label>
                                     <input
@@ -617,17 +649,17 @@ export const PikFormPage = () => {
                                         value={tool.nama_alat}
                                         onChange={(e) => setTools((prev) => prev.map((t, i) => (i === idx ? { ...t, nama_alat: e.target.value } : t)))}
                                         placeholder="Contoh: Obeng"
-                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                        className={inputClass}
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label className={labelClass}>
                                         Kondisi Peralatan / Mesin / Bahan Kimia <span className="text-red-500">*</span>
                                     </label>
                                     <select
                                         value={tool.kondisi}
                                         onChange={(e) => setTools((prev) => prev.map((t, i) => (i === idx ? { ...t, kondisi: e.target.value } : t)))}
-                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                        className={inputClass}
                                     >
                                         <option value="Good">Good</option>
                                         <option value="Fair">Fair</option>
@@ -635,7 +667,7 @@ export const PikFormPage = () => {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label className={labelClass}>
                                         Jumlah Alat <span className="text-red-500">*</span>
                                     </label>
                                     <input
@@ -643,7 +675,7 @@ export const PikFormPage = () => {
                                         min={1}
                                         value={tool.jumlah}
                                         onChange={(e) => setTools((prev) => prev.map((t, i) => (i === idx ? { ...t, jumlah: e.target.value } : t)))}
-                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                        className={inputClass}
                                     />
                                 </div>
                             </div>
@@ -653,16 +685,16 @@ export const PikFormPage = () => {
                     <button
                         type="button"
                         onClick={() => setTools((prev) => [...prev, { ...EMPTY_TOOL }])}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50 shadow-sm transition-colors cursor-pointer"
                     >
-                        Add new row
+                        <Plus size={16} /> Add new row
                     </button>
                 </div>
             </div>
 
             {/* 4. Roof Top Checklist */}
-            <div className="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs space-y-3">
-                <p className="text-sm font-bold text-slate-800">Apakah pekerjaan dilakukan di area atas/roof ?</p>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-3">
+                <p className="text-base font-bold text-slate-800">Apakah pekerjaan dilakukan di area atas/roof ?</p>
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
@@ -677,33 +709,47 @@ export const PikFormPage = () => {
                                 }`}
                         />
                     </button>
-                    <span className="text-xs font-semibold text-slate-700">{isRoofArea ? 'Yes' : 'No'}</span>
+                    <span className="text-sm font-semibold text-slate-700">{isRoofArea ? 'Yes' : 'No'}</span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm text-slate-500">
                     *) Jika Ya, maka Kontraktor wajib melakukan cleaning area tersebut setiap hari di akhir kerja dan memastikan area bebas dari sampah yang bisa menyebabkan mampat jalur drainase dan kerusakan material roof
                 </p>
             </div>
 
-            {/* Footer */}
-            <div className="flex justify-end gap-3">
-                <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSave(false)}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                    {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                    Save as Draft
-                </button>
-                <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => handleSave(true)}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-                >
-                    {saving ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-                    Submit
-                </button>
+            {/* 5. FORM ACTION BUTTONS */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-lg p-5 flex flex-col sm:flex-row items-center justify-between gap-4 sticky bottom-4 z-20">
+                <div className="text-sm text-slate-600 flex items-center gap-2">
+                    <Info size={18} className="text-blue-600 shrink-0" />
+                    <span>Form ini dapat disimpan sebagai Draft terlebih dahulu sebelum disubmit ke approval workflow.</span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto shrink-0">
+                    <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleSave(false)}
+                        className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold shadow-sm disabled:opacity-50 transition-colors cursor-pointer"
+                    >
+                        {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                        Save as Draft
+                    </button>
+                    <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleSave(true)}
+                        className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50 transition-all cursor-pointer"
+                    >
+                        {saving ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                        Submit
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => navigate('/pik')}
+                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition-colors cursor-pointer text-center"
+                    >
+                        Cancel
+                    </button>
+                </div>
             </div>
 
             {/* Add / Edit Employee Modal (PR Non-Trade Add New Item Style) */}

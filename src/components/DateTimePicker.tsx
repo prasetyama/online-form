@@ -62,7 +62,7 @@ export const DateTimePicker = ({
                 dateFormat={showTimeSelect ? 'dd-MM-yyyy HH:mm' : 'dd-MM-yyyy'}
                 placeholderText={placeholder}
                 wrapperClassName="w-full"
-                className={`w-full rounded-lg border border-slate-300 px-3 py-2 pr-9 text-sm focus:border-blue-500 focus:outline-none ${className}`}
+                className={`w-full px-3.5 py-2.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-sm ${className}`}
                 autoComplete="off"
             />
             <Calendar
