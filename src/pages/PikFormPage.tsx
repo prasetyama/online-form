@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Send, ShieldAlert, Loader2, Plus, Copy, Trash2, Edit2, X, Users, Wrench } from 'lucide-react';
 import { formService, PikWorkScope, ContractorItem, ContractorEmployeeItem } from '../services/formService';
+import { DateTimePicker } from '../components/DateTimePicker';
 import { useToast } from '../context/ToastContext';
 
 interface EmployeeChecklistItem {
@@ -36,14 +37,28 @@ const EMPTY_TOOL: ToolItem = {
     jumlah: '1',
 };
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
 const formatNowDisplay = () => {
-    return new Date().toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
+    const d = new Date();
+    return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+const toDateTimeLocal = (val?: string): string => {
+    if (!val) return '';
+    const trimmed = val.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return `${trimmed}T00:00`;
+    return trimmed.replace(' ', 'T').slice(0, 16);
+};
+
+const formatDateTimeDisplay = (val?: string): string => {
+    if (!val) return '-';
+    const match = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}))?/);
+    if (match) {
+        const [, y, m, d, time] = match;
+        return time ? `${d}-${m}-${y} ${time}` : `${d}-${m}-${y}`;
+    }
+    return val.replace('T', ' ');
 };
 
 export const PikFormPage = () => {
@@ -115,12 +130,18 @@ export const PikFormPage = () => {
                 setKategoriPekerjaan(p.kategori_pekerjaan || '');
                 setSubKategoriPekerjaan(p.sub_kategori_pekerjaan || '');
                 setTanggalSubmitPik(p.tanggal_submit_pik || formatNowDisplay());
-                setValidFrom(p.pekerjaan_valid_from || p.start_date || '');
-                setValidTo(p.pekerjaan_valid_to || p.end_date || '');
+                setValidFrom(toDateTimeLocal(p.pekerjaan_valid_from || p.start_date));
+                setValidTo(toDateTimeLocal(p.pekerjaan_valid_to || p.end_date));
                 setNoWbs(p.no_wbs || '-');
                 setJumlahPekerja(String(p.jumlah_pekerja ?? (Array.isArray(p.employee_checklist) ? p.employee_checklist.length : 1)));
                 if (Array.isArray(p.employee_checklist)) {
-                    setEmployees(p.employee_checklist);
+                    setEmployees(
+                        p.employee_checklist.map((emp: any) => ({
+                            ...emp,
+                            loker_start_date: toDateTimeLocal(emp.loker_start_date),
+                            loker_end_date: toDateTimeLocal(emp.loker_end_date),
+                        }))
+                    );
                 }
                 if (Array.isArray(p.entry_tools_item) && p.entry_tools_item.length > 0) {
                     setTools(p.entry_tools_item.map((t: any) => ({
@@ -247,7 +268,7 @@ export const PikFormPage = () => {
             } else {
                 await formService.createSubmission({
                     module_code: 'PIK',
-                    workflow_id: 15,
+                    workflow_id: import.meta.env.WORKFLOW_PIK,
                     title,
                     department,
                     payload,
@@ -420,22 +441,18 @@ export const PikFormPage = () => {
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
                                 Pekerjaan Valid From <span className="text-red-500">*</span>
                             </label>
-                            <input
-                                type="date"
+                            <DateTimePicker
                                 value={validFrom}
-                                onChange={(e) => setValidFrom(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                onChange={setValidFrom}
                             />
                         </div>
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
                                 Pekerjaan Valid To <span className="text-red-500">*</span>
                             </label>
-                            <input
-                                type="date"
+                            <DateTimePicker
                                 value={validTo}
-                                onChange={(e) => setValidTo(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                onChange={setValidTo}
                             />
                         </div>
                         <div>
@@ -509,7 +526,7 @@ export const PikFormPage = () => {
                                             <td className="px-3 py-2.5">{emp.hasil_training}</td>
                                             <td className="px-3 py-2.5">{emp.no_loker}</td>
                                             <td className="px-3 py-2.5 whitespace-nowrap">
-                                                {emp.loker_start_date} s/d {emp.loker_end_date}
+                                                {formatDateTimeDisplay(emp.loker_start_date)} s/d {formatDateTimeDisplay(emp.loker_end_date)}
                                             </td>
                                             <td className="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
                                                 <button
@@ -831,22 +848,18 @@ export const PikFormPage = () => {
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                                     Tanggal Loker Mulai Digunakan <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="date"
+                                <DateTimePicker
                                     value={empDraft.loker_start_date}
-                                    onChange={(e) => setEmpDraft((p) => ({ ...p, loker_start_date: e.target.value }))}
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                    onChange={(val) => setEmpDraft((p) => ({ ...p, loker_start_date: val }))}
                                 />
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                                     Tanggal Loker Selesai Digunakan <span className="text-red-500">*</span>
                                 </label>
-                                <input
-                                    type="date"
+                                <DateTimePicker
                                     value={empDraft.loker_end_date}
-                                    onChange={(e) => setEmpDraft((p) => ({ ...p, loker_end_date: e.target.value }))}
-                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                                    onChange={(val) => setEmpDraft((p) => ({ ...p, loker_end_date: val }))}
                                 />
                             </div>
                         </div>
