@@ -234,7 +234,7 @@ export const PikFormPage = () => {
 
     const handleSave = async (shouldSubmit: boolean) => {
         if (shouldSubmit) {
-            if (!department || !area.trim() || !validFrom || !validTo || !noWbs.trim() || !jumlahPekerja) {
+            if (!department || !kontraktor.trim() || !area.trim() || !scopePekerjaan || !kategoriPekerjaan || !subKategoriPekerjaan || !validFrom || !validTo || !noWbs.trim() || !jumlahPekerja) {
                 addToast('Lengkapi semua field wajib (*) pada section Review PIK.', 'error');
                 return;
             }
@@ -357,7 +357,7 @@ export const PikFormPage = () => {
                 </div>
                 <div className="p-6 space-y-5">
                     <div>
-                        <label className={labelClass}>Department</label>
+                        <label className={labelClass}>Department <span className="text-red-500">*</span></label>
                         <select
                             value={department}
                             onChange={(e) => setDepartment(e.target.value)}
@@ -374,7 +374,7 @@ export const PikFormPage = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label className={labelClass}>Kontraktor</label>
+                            <label className={labelClass}>Kontraktor <span className="text-red-500">*</span></label>
                             <select
                                 value={kontraktor}
                                 onChange={(e) => setKontraktor(e.target.value)}
@@ -406,7 +406,7 @@ export const PikFormPage = () => {
                     </div>
 
                     <div>
-                        <label className={labelClass}>Scope Pekerjaan</label>
+                        <label className={labelClass}>Scope Pekerjaan <span className="text-red-500">*</span></label>
                         <select
                             value={scopePekerjaan}
                             onChange={(e) => {
@@ -426,7 +426,7 @@ export const PikFormPage = () => {
                     </div>
 
                     <div>
-                        <label className={labelClass}>Kategori Pekerjaan</label>
+                        <label className={labelClass}>Kategori Pekerjaan <span className="text-red-500">*</span></label>
                         <select
                             value={kategoriPekerjaan}
                             disabled={!scopePekerjaan}
@@ -446,7 +446,7 @@ export const PikFormPage = () => {
                     </div>
 
                     <div>
-                        <label className={labelClass}>Sub Kategori Pekerjaan</label>
+                        <label className={labelClass}>Sub Kategori Pekerjaan <span className="text-red-500">*</span></label>
                         <select
                             value={subKategoriPekerjaan}
                             disabled={!kategoriPekerjaan || subCategoryOptions.length === 0}
@@ -521,6 +521,7 @@ export const PikFormPage = () => {
                                 value={jumlahPekerja}
                                 onChange={(e) => setJumlahPekerja(e.target.value)}
                                 className={inputClass}
+                                pattern="[0-9]*"
                             />
                         </div>
                     </div>
