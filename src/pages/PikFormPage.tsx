@@ -165,6 +165,10 @@ export const PikFormPage = () => {
     const subCategoryOptions = selectedCategoryObj?.sub_categories || [];
 
     const openAddEmployee = () => {
+        if (!kontraktor.trim()) {
+            addToast('Pilih Kontraktor terlebih dahulu sebelum menambahkan pekerja.', 'error');
+            return;
+        }
         setEditingEmpIndex(null);
         setEmpDraft({
             ...EMPTY_EMPLOYEE,
@@ -175,12 +179,20 @@ export const PikFormPage = () => {
     };
 
     const openEditEmployee = (idx: number) => {
+        if (!kontraktor.trim()) {
+            addToast('Pilih Kontraktor terlebih dahulu sebelum mengubah data pekerja.', 'error');
+            return;
+        }
         setEditingEmpIndex(idx);
         setEmpDraft({ ...employees[idx] });
         setShowEmpModal(true);
     };
 
     const saveEmployeeModal = () => {
+        if (!kontraktor.trim()) {
+            addToast('Pilih Kontraktor terlebih dahulu.', 'error');
+            return;
+        }
         if (
             !empDraft.nama_pekerja.trim() ||
             !empDraft.nrp.trim() ||
@@ -191,6 +203,15 @@ export const PikFormPage = () => {
             !empDraft.loker_end_date
         ) {
             addToast('Lengkapi seluruh field wajib (*) pada Employee Checklist.', 'error');
+            return;
+        }
+        const isRegisteredEmployee = contractorEmployees.some(
+            (ce) =>
+                ce.display_name === empDraft.nama_pekerja.trim() &&
+                ce.employee_id === empDraft.nrp.trim()
+        );
+        if (!isRegisteredEmployee) {
+            addToast('Nama Pekerja dan NRP harus dipilih dari dropdown karyawan kontraktor.', 'error');
             return;
         }
         const cleaned = {
@@ -771,86 +792,68 @@ export const PikFormPage = () => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label className={labelClass}>
                                     Nama Pekerja <span className="text-red-500">*</span>
                                 </label>
-                                {contractorEmployees.length > 0 ? (
-                                    <select
-                                        value={empDraft.nama_pekerja}
-                                        onChange={(e) => {
-                                            const selectedName = e.target.value;
-                                            const match = contractorEmployees.find((ce) => ce.display_name === selectedName);
-                                            setEmpDraft((p) => ({
-                                                ...p,
-                                                nama_pekerja: selectedName,
-                                                nrp: match ? match.employee_id : p.nrp,
-                                            }));
-                                        }}
-                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white"
-                                    >
-                                        <option value="">Pilih Nama Pekerja</option>
-                                        {empDraft.nama_pekerja &&
-                                            !contractorEmployees.some((ce) => ce.display_name === empDraft.nama_pekerja) && (
-                                                <option value={empDraft.nama_pekerja}>{empDraft.nama_pekerja}</option>
-                                            )}
-                                        {contractorEmployees.map((ce) => (
-                                            <option key={ce.id} value={ce.display_name}>
-                                                {ce.display_name} ({ce.employee_id})
-                                            </option>
-                                        ))}
-                                    </select>
-                                ) : (
-                                    <input
-                                        type="text"
-                                        value={empDraft.nama_pekerja}
-                                        onChange={(e) => setEmpDraft((p) => ({ ...p, nama_pekerja: e.target.value }))}
-                                        placeholder="Nama lengkap pekerja"
-                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                                    />
-                                )}
+                                <select
+                                    value={empDraft.nama_pekerja}
+                                    disabled={contractorEmployees.length === 0}
+                                    onChange={(e) => {
+                                        const selectedName = e.target.value;
+                                        const match = contractorEmployees.find((ce) => ce.display_name === selectedName);
+                                        setEmpDraft((p) => ({
+                                            ...p,
+                                            nama_pekerja: selectedName,
+                                            nrp: match ? match.employee_id : '',
+                                        }));
+                                    }}
+                                    className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
+                                >
+                                    <option value="">
+                                        {contractorEmployees.length === 0
+                                            ? 'Tidak ada data pekerja untuk kontraktor ini'
+                                            : 'Pilih Nama Pekerja'}
+                                    </option>
+                                    {contractorEmployees.map((ce) => (
+                                        <option key={ce.id} value={ce.display_name}>
+                                            {ce.display_name} ({ce.employee_id})
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label className={labelClass}>
                                     NRP <span className="text-red-500">*</span>
                                 </label>
-                                {contractorEmployees.length > 0 ? (
-                                    <select
-                                        value={empDraft.nrp}
-                                        onChange={(e) => {
-                                            const selectedNrp = e.target.value;
-                                            const match = contractorEmployees.find(
-                                                (ce) =>
-                                                    ce.employee_id === selectedNrp &&
-                                                    (!empDraft.nama_pekerja || ce.display_name === empDraft.nama_pekerja)
-                                            ) || contractorEmployees.find((ce) => ce.employee_id === selectedNrp);
-                                            setEmpDraft((p) => ({
-                                                ...p,
-                                                nrp: selectedNrp,
-                                                nama_pekerja: match ? match.display_name : p.nama_pekerja,
-                                            }));
-                                        }}
-                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white"
-                                    >
-                                        <option value="">Pilih NRP</option>
-                                        {empDraft.nrp &&
-                                            !contractorEmployees.some((ce) => ce.employee_id === empDraft.nrp) && (
-                                                <option value={empDraft.nrp}>{empDraft.nrp}</option>
-                                            )}
-                                        {contractorEmployees.map((ce) => (
-                                            <option key={ce.id} value={ce.employee_id}>
-                                                {ce.employee_id} - {ce.display_name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                ) : (
-                                    <input
-                                        type="text"
-                                        value={empDraft.nrp}
-                                        onChange={(e) => setEmpDraft((p) => ({ ...p, nrp: e.target.value }))}
-                                        placeholder="Contoh: 50031"
-                                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                                    />
-                                )}
+                                <select
+                                    value={empDraft.nrp}
+                                    disabled={contractorEmployees.length === 0}
+                                    onChange={(e) => {
+                                        const selectedNrp = e.target.value;
+                                        const match = contractorEmployees.find(
+                                            (ce) =>
+                                                ce.employee_id === selectedNrp &&
+                                                (!empDraft.nama_pekerja || ce.display_name === empDraft.nama_pekerja)
+                                        ) || contractorEmployees.find((ce) => ce.employee_id === selectedNrp);
+                                        setEmpDraft((p) => ({
+                                            ...p,
+                                            nrp: selectedNrp,
+                                            nama_pekerja: match ? match.display_name : '',
+                                        }));
+                                    }}
+                                    className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
+                                >
+                                    <option value="">
+                                        {contractorEmployees.length === 0
+                                            ? 'Tidak ada data NRP untuk kontraktor ini'
+                                            : 'Pilih NRP'}
+                                    </option>
+                                    {contractorEmployees.map((ce) => (
+                                        <option key={ce.id} value={ce.employee_id}>
+                                            {ce.employee_id} - {ce.display_name}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1">
